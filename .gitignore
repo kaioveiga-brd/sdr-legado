@@ -1,0 +1,14 @@
+# Arquivos temporários e sensíveis
+leads_data.json
+parse.js
+prospeccao_escolas_legado_v2.xlsx
+Secrets To Mastering Cold Calling.txt
+
+# Node
+node_modules/
+package-lock.json
+package.json
+
+# OS
+.DS_Store
+Thumbs.db
