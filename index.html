@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Script SDR - Legado Schools</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Petrona:ital,wght@0,400;0,600;1,400&family=Rokkitt:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="leads.js"></script>
+    <style>
+        :root {
+            --preto: #111111;
+            --cinza-escuro: #1A1A1A;
+            --cinza-card: #222222;
+            --cinza-borda: #2C2C2C;
+            --laranja: #E05A1C;
+            --laranja-hover: #F47340;
+            --laranja-suave: rgba(224,90,28,0.15);
+            --branco: #F5F1EB;
+            --branco-suave: rgba(245,241,235,0.6);
+            --branco-fraco: rgba(245,241,235,0.3);
+            --verde: #2E7D32;
+            --vermelho: #C62828;
+            --azul: #1565C0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--preto);
+            color: var(--branco);
+            font-family: 'DM Sans', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* Typography */
+        h1, h2, h3, .nome-etapa {
+            font-family: 'Rokkitt', serif;
+        }
+
+        .observacao, .nota, i {
+            font-family: 'Petrona', serif;
+        }
+
+        /* Global Tabs & CRM */
+        .global-nav {
+            display: flex;
+            background-color: var(--preto);
+            border-bottom: 2px solid var(--cinza-borda);
+        }
+        .global-tab {
+            padding: 16px 24px;
+            background: none;
+            border: none;
+            color: var(--branco-suave);
+            font-family: 'Rokkitt', serif;
+            font-size: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+        .global-tab.active {
+            color: var(--laranja);
+            border-bottom: 3px solid var(--laranja);
+        }
+        .main-tab { display: none; }
+        .main-tab.active { display: block; flex: 1; display: flex; flex-direction: column; }
+        
+        #crm-container { padding: 32px; max-width: 1200px; margin: 0 auto; width: 100%; }
+        .crm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .crm-metrics { display: flex; gap: 16px; margin-bottom: 24px; }
+        .metric-card { background: var(--cinza-card); border: 1px solid var(--cinza-borda); padding: 16px; border-radius: 8px; flex: 1; text-align: center; }
+        .metric-card h4 { color: var(--branco-suave); margin-bottom: 8px; font-weight: normal; }
+        .metric-card span { font-size: 24px; color: var(--laranja); font-weight: bold; }
+        
+        .crm-table { width: 100%; border-collapse: collapse; background: var(--cinza-card); border-radius: 8px; overflow: hidden; }
+        .crm-table th, .crm-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--cinza-borda); }
+        .crm-table th { background: var(--cinza-escuro); color: var(--laranja); font-weight: 600; }
+        .crm-table tr:hover { background: rgba(255,255,255,0.02); }
+        .btn-ligar { background: var(--laranja); color: white; border: none; padding: 10px 16px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-ligar:hover { background: var(--laranja-hover); }
+        .status-badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; background: #333; color: #fff; }
+        .status-reuniao { background: var(--verde); }
+        .status-descartado { background: var(--vermelho); }
+        .status-followup { background: var(--azul); }
+
+        /* Header / Tabs */
+        header {
+            background-color: var(--cinza-escuro);
+            border-bottom: 1px solid var(--cinza-borda);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+        }
+
+        .logo {
+            height: 28px;
+            object-fit: contain;
+        }
+
+        .tabs {
+            display: flex;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 16px 12px;
+            background: none;
+            border: none;
+            color: var(--branco-suave);
+            font-family: 'Rokkitt', serif;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            color: var(--branco);
+        }
+
+        .tab.active {
+            color: var(--laranja);
+            border-bottom: 3px solid var(--laranja);
+        }
+
+        /* Breadcrumb */
+        .breadcrumb {
+            background-color: var(--cinza-card);
+            padding: 12px 20px;
+            font-size: 14px;
+            color: var(--branco-suave);
+            border-bottom: 1px solid var(--cinza-borda);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow-x: auto;
+            white-space: nowrap;
+            scrollbar-width: none;
+        }
+        
+        .breadcrumb::-webkit-scrollbar {
+            display: none;
+        }
+
+        .breadcrumb span {
+            color: var(--laranja);
+            font-weight: 500;
+        }
+
+        /* Main Content */
+        main {
+            flex: 1;
+            padding: 32px 20px 100px 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .section-header {
+            margin-bottom: 24px;
+            animation: fadeInDown 0.3s ease;
+        }
+
+        .section-title {
+            font-size: 32px;
+            color: var(--branco);
+            margin-bottom: 8px;
+        }
+
+        .section-subtitle {
+            font-size: 16px;
+            color: var(--branco-suave);
+            font-weight: 400;
+        }
+
+        /* Script Box */
+        .script-box {
+            background-color: var(--cinza-card);
+            border-left: 4px solid var(--laranja);
+            padding: 24px;
+            border-radius: 0 12px 12px 0;
+            margin-bottom: 32px;
+            font-size: 20px;
+            line-height: 1.6;
+            color: var(--branco);
+            position: relative;
+            animation: fadeIn 0.4s ease;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+        }
+
+        .script-box .nota {
+            display: block;
+            margin-top: 16px;
+            font-size: 16px;
+            color: var(--branco-suave);
+            font-style: italic;
+            font-family: 'Petrona', serif;
+        }
+
+        .script-box .highlight {
+            color: var(--laranja);
+            font-weight: 500;
+        }
+
+        /* Question & Responses */
+        .question {
+            font-size: 20px;
+            font-weight: 500;
+            margin-bottom: 20px;
+            color: var(--branco);
+            animation: fadeIn 0.4s ease;
+        }
+
+        .responses {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 40px;
+        }
+
+        .response-btn {
+            background-color: var(--cinza-escuro);
+            border: 1px solid var(--cinza-borda);
+            border-radius: 10px;
+            padding: 18px 24px;
+            color: var(--branco);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 16px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 60px;
+            animation: fadeInUp 0.4s ease backwards;
+        }
+
+        .responses .response-btn:nth-child(1) { animation-delay: 0.1s; }
+        .responses .response-btn:nth-child(2) { animation-delay: 0.15s; }
+        .responses .response-btn:nth-child(3) { animation-delay: 0.2s; }
+        .responses .response-btn:nth-child(4) { animation-delay: 0.25s; }
+        .responses .response-btn:nth-child(5) { animation-delay: 0.3s; }
+        .responses .response-btn:nth-child(6) { animation-delay: 0.35s; }
+
+        .response-btn:hover {
+            border-color: var(--laranja);
+            background-color: var(--laranja-suave);
+            transform: translateY(-2px);
+        }
+
+        .response-btn::after {
+            content: '→';
+            color: var(--laranja);
+            font-size: 20px;
+            opacity: 0.7;
+            transition: transform 0.2s;
+        }
+
+        .response-btn:hover::after {
+            transform: translateX(4px);
+            opacity: 1;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 16px;
+            margin-top: 40px;
+            padding-top: 32px;
+            border-top: 1px solid var(--cinza-borda);
+        }
+
+        .btn-secondary {
+            background: none;
+            border: 1px solid var(--cinza-borda);
+            color: var(--branco-suave);
+            padding: 14px 20px;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            flex: 1;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-secondary:hover {
+            color: var(--branco);
+            border-color: var(--branco-suave);
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        /* Action/End States */
+        .action-state {
+            background-color: var(--laranja-suave);
+            border: 1px solid var(--laranja);
+            border-radius: 12px;
+            padding: 32px;
+            text-align: center;
+            animation: zoomIn 0.4s ease;
+        }
+
+        .action-state h3 {
+            color: var(--laranja);
+            margin-bottom: 12px;
+            font-size: 28px;
+        }
+        
+        .action-state p {
+            color: var(--branco);
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        /* Sidebar Form */
+        .sidebar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0,0,0,0.6);
+            backdrop-filter: blur(2px);
+            z-index: 90;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: -100%;
+            width: 100%;
+            max-width: 400px;
+            height: 100vh;
+            background-color: var(--cinza-escuro);
+            border-left: 1px solid var(--cinza-borda);
+            z-index: 100;
+            transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            box-shadow: -8px 0 24px rgba(0,0,0,0.5);
+        }
+
+        .sidebar.active {
+            right: 0;
+        }
+
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--cinza-borda);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--cinza-escuro);
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        .sidebar-header h2 {
+            color: var(--laranja);
+            font-size: 24px;
+        }
+
+        .close-sidebar {
+            background: rgba(255,255,255,0.05);
+            border: none;
+            color: var(--branco-suave);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .close-sidebar:hover {
+            background: rgba(255,255,255,0.1);
+            color: var(--branco);
+        }
+
+        .sidebar-content {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-size: 14px;
+            color: var(--branco-suave);
+            font-weight: 500;
+        }
+
+        .form-control {
+            background-color: var(--preto);
+            border: 1px solid var(--cinza-borda);
+            border-radius: 8px;
+            padding: 14px;
+            color: var(--branco);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            transition: border-color 0.2s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--laranja);
+            box-shadow: 0 0 0 3px var(--laranja-suave);
+        }
+
+        .status-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background-color: var(--preto);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--cinza-borda);
+        }
+
+        .status-radio {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        .status-radio input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--laranja);
+            cursor: pointer;
+        }
+
+        .floating-btn {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background-color: var(--laranja);
+            color: var(--branco);
+            border: none;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 8px 24px rgba(224,90,28,0.4);
+            cursor: pointer;
+            z-index: 50;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .floating-btn:hover {
+            transform: scale(1.08) translateY(-4px);
+            background-color: var(--laranja-hover);
+            box-shadow: 0 12px 32px rgba(224,90,28,0.6);
+        }
+
+        .floating-btn svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @media (max-width: 768px) {
+            .script-box { font-size: 18px; padding: 20px; }
+            .question { font-size: 18px; }
+            .floating-btn { bottom: 20px; right: 20px; width: 56px; height: 56px; }
+            main { padding: 24px 16px 100px 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="global-nav">
+        <button class="global-tab active" onclick="switchGlobalTab('script')">📞 Script de Venda</button>
+        <button class="global-tab" onclick="switchGlobalTab('crm')">📊 Base CRM</button>
+    </div>
+
+    <div id="tab-script" class="main-tab active">
+        <header>
+        <div class="header-top">
+            <img src="https://proposta-legado.vercel.app/logo%20legado.png" alt="Legado Schools" class="logo" onerror="this.src=''; this.alt='Legado Schools'; this.style.color='var(--laranja)'; this.style.fontFamily='Rokkitt, serif'; this.style.fontSize='24px'; this.style.fontWeight='bold';">
+        </div>
+        <div class="tabs" id="tabs-container"></div>
+        <div class="breadcrumb" id="breadcrumb-container"></div>
+    </header>
+
+    <main id="main-content"></main>
+    </div> <!-- /tab-script -->
+
+    <div id="tab-crm" class="main-tab">
+        <div id="crm-container">
+            <div class="crm-header">
+                <h2>Base de Leads (Escolas)</h2>
+                <div style="display: flex; gap: 12px;">
+                    <button class="btn-ligar" style="background:#444;" onclick="clearCRM()">Resetar Status</button>
+                </div>
+            </div>
+            
+            <div class="crm-metrics">
+                <div class="metric-card">
+                    <h4>Total de Escolas</h4>
+                    <span id="metric-total">0</span>
+                </div>
+                <div class="metric-card">
+                    <h4>Reuniões Agendadas</h4>
+                    <span id="metric-reunioes">0</span>
+                </div>
+                <div class="metric-card">
+                    <h4>Pipeline (Legado)</h4>
+                    <span id="metric-receita-legado">R$ 0,00</span>
+                </div>
+                <div class="metric-card">
+                    <h4>Comissão Potencial (SDR)</h4>
+                    <span id="metric-comissao-sdr" style="color: var(--verde);">R$ 0,00</span>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table class="crm-table">
+                    <thead>
+                        <tr>
+                            <th>Escola</th>
+                            <th>Região / Cidade</th>
+                            <th>Anos de Mercado</th>
+                            <th>Status</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="crm-tbody">
+                        <tr><td colspan="5" style="text-align:center; padding: 24px;">Importe uma planilha (.xlsx) para visualizar os leads.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>Anotações</h2>
+            <button class="close-sidebar" id="close-sidebar">&times;</button>
+        </div>
+        <div class="sidebar-content">
+            <div class="form-group">
+                <label>Nome do dono:</label>
+                <input type="text" id="f_nome" class="form-control" placeholder="Nome">
+            </div>
+            <div class="form-group">
+                <label>Escola:</label>
+                <input type="text" id="f_escola" class="form-control" placeholder="Nome da Escola">
+            </div>
+            <div class="form-group">
+                <label>Cidade/Região:</label>
+                <input type="text" id="f_cidade" class="form-control" placeholder="Cidade">
+            </div>
+            <div class="form-group">
+                <label>Taxa de Matrícula:</label>
+                <select id="f_taxa" class="form-control" style="appearance: auto; padding-right: 8px;">
+                    <option value="" disabled selected>Selecione...</option>
+                    <option value="Melhor">Melhor</option>
+                    <option value="Igual">Igual</option>
+                    <option value="Pior">Pior</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Motivo da Queda (se pior):</label>
+                <select id="f_motivo" class="form-control" style="appearance: auto; padding-right: 8px;">
+                    <option value="" disabled selected>Selecione...</option>
+                    <option value="Preço">Preço</option>
+                    <option value="Concorrência">Concorrência</option>
+                    <option value="Estrutura">Estrutura / Espaço</option>
+                    <option value="Marketing Fraco">Marketing / Captação</option>
+                    <option value="Outro">Outro</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>Vagas Abertas:</label>
+                    <input type="number" id="f_cap" class="form-control" placeholder="Qtd">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>Foco de Turmas:</label>
+                    <select id="f_foco" class="form-control" style="appearance: auto; padding-right: 8px;">
+                        <option value="" disabled selected>Selecione...</option>
+                        <option value="Educação Infantil">Educação Infantil</option>
+                        <option value="Ensino Fundamental">Ensino Fundamental</option>
+                        <option value="Ensino Médio">Ensino Médio</option>
+                        <option value="Cursos / Pré-Vestibular">Cursos / Pré-Vestibular</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <div class="form-group" style="flex: 1;">
+                    <label>Alunos/Sala:</label>
+                    <input type="number" id="f_alunos" class="form-control" placeholder="Qtd">
+                </div>
+                <div class="form-group" style="flex: 1;">
+                    <label>Ticket (R$):</label>
+                    <input type="number" id="f_ticket" class="form-control" placeholder="0,00">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Canais de Aquisição:</label>
+                <select id="f_canais" class="form-control" style="appearance: auto; padding-right: 8px;">
+                    <option value="" disabled selected>Selecione...</option>
+                    <option value="Só Indicação">Só Indicação (Boca a boca)</option>
+                    <option value="Tráfego Pago (Interno)">Tráfego Pago (Interno)</option>
+                    <option value="Agência Terceirizada">Agência Terceirizada</option>
+                    <option value="Equipe Comercial">Equipe Comercial</option>
+                    <option value="Outros">Outros</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Receita Potencial (Ano):</label>
+                <input type="text" id="f_receita" class="form-control" placeholder="Automático" readonly style="background: rgba(255,255,255,0.05); cursor: not-allowed;">
+            </div>
+            <div class="form-group">
+                <label>Principal dor:</label>
+                <input type="text" id="f_dor" class="form-control" placeholder="Ex: Concorrência desleal">
+            </div>
+            
+            <div class="form-group" style="margin-top: 8px;">
+                <label>Status:</label>
+                <div class="status-options">
+                    <label class="status-radio"><input type="radio" name="status" value="nao_atendeu"> Não atendeu</label>
+                    <label class="status-radio"><input type="radio" name="status" value="recepcionista"> Recepcionista — retornar</label>
+                    <label class="status-radio"><input type="radio" name="status" value="nao_qualificou"> Não qualificou</label>
+                    <label class="status-radio"><input type="radio" name="status" value="follow_up"> Follow up</label>
+                    <label class="status-radio"><input type="radio" name="status" value="reuniao" style="accent-color: var(--verde);"> <strong style="color: var(--verde);">REUNIÃO AGENDADA ✓</strong></label>
+                    <label class="status-radio"><input type="radio" name="status" value="descartado" style="accent-color: var(--vermelho);"> <span style="color: var(--vermelho);">Descartado</span></label>
+                </div>
+                <div id="comissao-feedback" style="display: none; background: rgba(0, 255, 0, 0.1); border: 1px solid var(--verde); padding: 12px; border-radius: 8px; margin-top: 12px;">
+                    <p style="color: var(--verde); font-size: 14px; margin: 0 0 4px 0;"><strong>Parabéns! Reunião Agendada!</strong></p>
+                    <ul style="color: var(--branco); font-size: 13px; margin: 0; padding-left: 20px;">
+                        <li>Projeto Legado: <strong>R$ 12.000,00</strong></li>
+                        <li>Sua comissão (SDR): <strong style="color: var(--verde);">Até R$ 1.200,00</strong></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="form-group" style="margin-top: 8px;">
+                <label>Observações:</label>
+                <textarea id="f_obs" class="form-control" rows="3" placeholder="Anotações extras..."></textarea>
+            </div>
+            
+            <button class="response-btn" id="btn-copy" style="justify-content: center; margin-top: 16px; min-height: 50px; background-color: var(--laranja); color: white; border-color: var(--laranja);">Atualizar no CRM</button>
+        </div>
+    </div>
+
+    <button class="floating-btn" id="toggle-sidebar" title="Abrir Anotações">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+    </button>
+
+    <script>
+        const scriptData = {
+            tabs: [
+                { id: 'recepcionista', label: 'RECEPCIONISTA' },
+                { id: 'dono', label: 'DONO' },
+                { id: 'followup', label: 'FOLLOW UP' }
+            ],
+            flows: {
+                recepcionista: {
+                    start: {
+                        title: 'RECEPCIONISTA',
+                        subtitle: 'Objetivo: chegar no dono.',
+                        script: '"Oi, aqui é o Arthur. Você consegue me dar uma ajuda rápida?"<br><br><span class="nota">[Tom amigável, direto e seguro]</span><br><br><div style="background:rgba(255,255,255,0.05); padding:16px; border-radius:8px; margin-top:20px; border-left: 3px solid var(--laranja);"><label style="display:block; margin-bottom:12px; font-size:16px;">Nome do Dono: <input type="text" id="inline_nome" class="form-control" style="width:100%; max-width:300px; margin-top:6px;" oninput="document.getElementById(\'f_nome\').value=this.value"></label><label style="display:block; font-size:16px;">Escola: <input type="text" id="inline_escola" class="form-control" style="width:100%; max-width:300px; margin-top:6px;" oninput="document.getElementById(\'f_escola\').value=this.value"></label></div>',
+                        question: 'O que aconteceu?',
+                        options: [
+                            { label: 'Passou direto para o dono', action: 'go_tab', target: 'dono' },
+                            { label: 'Recepcionista perguntou como ajudar', target: 'rec_perguntou' },
+                            { label: 'Disse que ele não está', target: 'rec_nao_esta' },
+                            { label: 'Disse que ele não atende', target: 'rec_nao_atende' },
+                            { label: 'Pediu para ligar depois', target: 'rec_ligar_depois' },
+                            { label: 'Não atendeu / caixa postal', target: 'rec_nao_atendeu' }
+                        ]
+                    },
+                    rec_perguntou: {
+                        title: 'RECEPCIONISTA',
+                        breadcrumb: 'Como ajudar',
+                        script: '<strong>Se você JÁ SABE o nome do dono:</strong><br>"Qual a melhor forma de eu conseguir falar rapidinho com o [Nome do Dono]?"<br><br><strong>Se você NÃO SABE o nome:</strong><br>"Qual é o nome do dono da escola e qual a melhor forma de eu falar com ele?"',
+                        question: 'O que aconteceu?',
+                        options: [
+                            { label: 'Passou para o dono', action: 'go_tab', target: 'dono' },
+                            { label: 'Perguntou sobre o que é / Por quê?', target: 'rec_mais_info' },
+                            { label: 'Disse que ele não pode atender', target: 'rec_nao_pode' }
+                        ]
+                    },
+                    rec_nao_pode: {
+                         title: 'RECEPCIONISTA',
+                         breadcrumb: 'Não pode atender',
+                         script: '"Você pode me transferir pra ele? Se ele não puder atender, eu deixo um recado na caixa postal para ele me retornar."',
+                         question: 'O que aconteceu?',
+                         options: [
+                             { label: 'Transferiu / Deixou recado', action: 'go_tab', target: 'followup' },
+                             { label: 'Não transferiu', target: 'rec_nao_passa' }
+                         ]
+                    },
+                    rec_mais_info: {
+                        title: 'RECEPCIONISTA',
+                        breadcrumb: 'Por que quer falar com ele?',
+                        script: '"Nós estamos mapeando as melhores escolas da região para fazer um convite para participar do nosso programa.<br><br>Eu queria falar com ele rapidinho para ver se faz sentido.<br><br>Consigo falar 1 minutinho com ele?"',
+                        question: 'O que aconteceu?',
+                        options: [
+                            { label: 'Passou para o dono', action: 'go_tab', target: 'dono' },
+                            { label: 'Como assim programa?', target: 'rec_como_assim_programa' },
+                            { label: 'Ainda não quer passar', target: 'rec_nao_passa' },
+                            { label: 'Disse que ele não pode atender', target: 'rec_nao_pode' }
+                        ]
+                    },
+                    rec_como_assim_programa: {
+                        title: 'RECEPCIONISTA',
+                        breadcrumb: 'Como assim programa?',
+                        script: '"Não, nós temos um programa de aceleração de escolas, e a gente só deixa entrar as melhores. E a de vocês está aqui no nosso sistema.<br><br>Posso conversar com ele rapidinho?"',
+                        question: 'O que aconteceu?',
+                        options: [
+                            { label: 'Passou para o dono', action: 'go_tab', target: 'dono' },
+                            { label: 'Ainda não quer passar', target: 'rec_nao_passa' },
+                            { label: 'Disse que ele não pode atender', target: 'rec_nao_pode' }
+                        ]
+                    },
+                    rec_nao_passa: {
+                        title: 'RECEPCIONISTA',
+                        breadcrumb: 'Não quer passar',
+                        script: '"Entendo. Qual é o melhor horário pra eu falar diretamente com ele — de manhã ou à tarde?"<br><br><span class="nota">[Anota o horário]</span>',
+                        actionState: { title: 'Registrar e agendar retorno', desc: 'Anote o horário no formulário e encerre a ligação.' }
+                    },
+                    rec_nao_esta: {
+                        title: 'RECEPCIONISTA',
+                        breadcrumb: 'Não está',
+                        script: '"Tudo bem. Você sabe quando ele volta?"<br><br><span class="nota">[Anota o horário]</span><br><br>"Perfeito. Qual é o nome dele mesmo?"<br><br><span class="nota">[Anota o nome]</span><br><br>"Obrigado. Eu ligo de volta."',
+                        actionState: { title: 'Registrar e agendar retorno', desc: 'Preencha os dados e agende o retorno.' }
+                    },
+                    rec_nao_atende: {
+                        title: 'RECEPCIONISTA',
+                        breadcrumb: 'Não atende',
+                        script: '"Entendo. Tem um WhatsApp ou e-mail que eu possa mandar uma mensagem antes de ligar de volta?"',
+                        question: 'O que aconteceu?',
+                        options: [
+                            { label: 'Deu o contato', action: 'go_tab', target: 'followup' },
+                            { label: 'Não deu o contato', target: 'rec_sem_contato' }
+                        ]
+                    },
+                    rec_sem_contato: {
+                        title: 'RECEPCIONISTA',
+                        breadcrumb: 'Não deu contato',
+                        script: '"Sem problema. Qual é o melhor horário pra eu tentar de novo?"<br><br><span class="nota">[Anota e encerra]</span>',
+                        actionState: { title: 'Registrar e agendar retorno', desc: 'Anote o horário e agende retorno.' }
+                    },
+                    rec_ligar_depois: {
+                        title: 'RECEPCIONISTA',
+                        breadcrumb: 'Ligar depois',
+                        script: '"Claro. Que horas fica melhor — de manhã ou à tarde?"<br><br><span class="nota">[Anota o horário]</span><br><br>"Perfeito. Obrigado."',
+                        actionState: { title: 'Registrar e agendar retorno', desc: 'Anote o horário e agende retorno.' }
+                    },
+                    rec_nao_atendeu: {
+                        title: 'RECEPCIONISTA',
+                        breadcrumb: 'Não atendeu',
+                        script: '<span class="nota">Não deixar recado. Registrar tentativa.</span>',
+                        actionState: { title: 'Registrar e tentar de novo', desc: 'Tentar novamente em 2 dias.' }
+                    }
+                },
+                dono: {
+                    start: {
+                        title: 'DONO DA ESCOLA',
+                        subtitle: 'Objetivo: qualificar e agendar reunião com o Kaio.',
+                        script: '<span class="nota">Nota: Sem "tudo bem" — vai direto no nome.<br>Tom: natural, confiante, parceiro.</span>',
+                        question: 'Como você fez o contato?',
+                        options: [
+                            { label: 'Abertura — Pelo WhatsApp Direto', target: 'dono_wpp' },
+                            { label: 'Abertura — Pelo Telefone da Escola', target: 'dono_telefone' }
+                        ]
+                    },
+                    dono_wpp: {
+                        title: 'DONO DA ESCOLA',
+                        breadcrumb: 'Abertura WhatsApp',
+                        script: '"[Nome]."<br><br>"Aqui é o Arthur, da Legado Schools. Você tem um minuto para eu te explicar por que estou entrando em contato?"',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Sim, pode falar', target: 'dono_sim' },
+                            { label: 'Não tenho tempo agora', target: 'dono_sem_tempo' },
+                            { label: 'Sobre o que é?', target: 'dono_sobre_oq' },
+                            { label: 'Não tenho interesse', target: 'dono_sem_interesse' }
+                        ]
+                    },
+                    dono_telefone: {
+                        title: 'DONO DA ESCOLA',
+                        breadcrumb: 'Abertura Telefone',
+                        script: '"Oi [Nome], aqui é o Arthur da Legado Schools. A recepcionista explicou pra você por que a gente está ligando, ou não?"',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Não, sobre o que é?', target: 'dono_sobre_oq' },
+                            { label: 'Sim, pode falar', target: 'dono_sim' },
+                            { label: 'Não tenho tempo agora', target: 'dono_sem_tempo' },
+                            { label: 'Não tenho interesse', target: 'dono_sem_interesse' }
+                        ]
+                    },
+                    dono_sim: {
+                        title: 'DONO DA ESCOLA',
+                        breadcrumb: 'Explicação rápida',
+                        script: '"Nós estamos mapeando as melhores escolas da região, e eu liguei pra saber se você está aberto a uma conversa rápida sobre possíveis gargalos na captação de alunos que podem estar fazendo vocês perderem matrículas para a concorrência...<br><br>Faz sentido batermos um papo rápido sobre isso?"',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Não sou contra / Pode falar', target: 'dono_concorrente_chato' },
+                            { label: 'Não temos esse problema', target: 'dono_estamos_bem' },
+                            { label: 'Talvez, como funciona?', target: 'dono_mais_ou_menos' }
+                        ]
+                    },
+                    dono_concorrente_chato: {
+                        title: 'DONO DA ESCOLA',
+                        breadcrumb: 'Tem concorrente',
+                        script: '"Exato. É exatamente isso que a gente resolve.<br><br>A gente trabalha o posicionamento, diferenciação — e depois vai pra parte de aquisição, pra você ter um volume previsível de alunos e não depender só da correria de matrícula.<br><br>Pra você ter uma ideia, a gente fez isso com uma escola em SP que fechou 25 matrículas em um evento de um dia só — fora do período de matrícula.<br><br>Posso te fazer umas perguntas rápidas pra ver se faz sentido pra vocês?"',
+                        question: 'Próximo passo',
+                        options: [
+                            { label: 'Ir para Qualificação', target: 'qualificacao_1' }
+                        ]
+                    },
+                    dono_estamos_bem: {
+                        title: 'DONO DA ESCOLA',
+                        breadcrumb: 'Estão bem',
+                        script: '"Que ótimo. E as salas de vocês estão com boa capacidade ou ainda tem espaço pra crescer em número de alunos?"',
+                        question: 'Próximo passo',
+                        options: [
+                            { label: 'Ir para Qualificação', target: 'qualificacao_capacidade' }
+                        ]
+                    },
+                    dono_mais_ou_menos: {
+                        title: 'DONO DA ESCOLA',
+                        breadcrumb: 'Mais ou menos',
+                        script: '"Entendo. E como tá a captação de alunos — vocês dependem muito de indicação ou já têm outros canais funcionando?"',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Dependemos muito de indicação', target: 'qualificacao_1' },
+                            { label: 'Temos outros canais mas não tá suficiente', target: 'qualificacao_1' },
+                            { label: 'Está indo bem', target: 'qualificacao_capacidade' }
+                        ]
+                    },
+                    dono_sem_tempo: {
+                        title: 'DONO DA ESCOLA',
+                        breadcrumb: 'Sem tempo',
+                        script: '"Sem problema. Qual é o melhor horário pra eu te ligar — de manhã ou à tarde?"<br><br><span class="nota">[Anota o horário]</span><br><br>"Perfeito. Eu te ligo [dia] às [hora]."',
+                        actionState: { title: 'Registrar e agendar retorno', desc: 'Anote o horário no formulário e agende o retorno.' }
+                    },
+                    dono_sobre_oq: {
+                        title: 'DONO DA ESCOLA',
+                        breadcrumb: 'Sobre o que é',
+                        script: '"Nós temos um programa de aceleração, e a gente está mapeando a [Nome da Escola] há um tempo.<br><br>Queríamos ver se faz sentido para vocês participarem do nosso programa de captação de alunos.<br><br>Posso te explicar rapidinho como funciona? É só 1 minutinho."',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Sim, pode falar', target: 'dono_sim' },
+                            { label: 'Não entendi / Como assim?', target: 'dono_como_assim' },
+                            { label: 'Não tenho tempo agora', target: 'dono_sem_tempo' },
+                            { label: 'Não tenho interesse', target: 'dono_sem_interesse' }
+                        ]
+                    },
+                    dono_como_assim: {
+                        title: 'DONO DA ESCOLA',
+                        breadcrumb: 'Como assim?',
+                        script: '"Resumindo: a Legado Schools é uma aceleradora de escolas. Nós temos um programa que atrai mais alunos para a sua escola na fase de matrículas, com o objetivo de atingir o máximo da capacidade da sua estrutura.<br><br>Posso te fazer umas perguntas rápidas para ver se faz sentido pra você?"',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Sim, pode fazer as perguntas', target: 'qualificacao_1' },
+                            { label: 'Não tenho tempo agora', target: 'dono_sem_tempo' },
+                            { label: 'Não tenho interesse', target: 'dono_sem_interesse' }
+                        ]
+                    },
+                    dono_sem_interesse: {
+                        title: 'DONO DA ESCOLA',
+                        breadcrumb: 'Sem interesse',
+                        script: '"Entendo. Só me fala uma coisa — as salas de vocês estão cheias ou ainda tem espaço pra crescer em alunos?"',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Tem espaço pra crescer', target: 'qualificacao_1' },
+                            { label: 'Estamos cheios', target: 'dono_cheios' },
+                            { label: 'Realmente não quero conversar', target: 'dono_encerrar' }
+                        ]
+                    },
+                    dono_cheios: {
+                        title: 'DONO DA ESCOLA',
+                        breadcrumb: 'Estamos cheios',
+                        script: '"Que ótimo. E o objetivo é expandir — abrir mais turmas — ou vocês estão satisfeitos com o tamanho atual?"',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Quer expandir', target: 'rap_foco' },
+                            { label: 'Satisfeito com tamanho atual', target: 'dono_encerrar_educado' }
+                        ]
+                    },
+                    dono_encerrar: {
+                        title: 'DONO DA ESCOLA',
+                        breadcrumb: 'Encerrar',
+                        script: '"Entendo, sem problema.<br><br>Se em algum momento mudar o cenário e fizer sentido conversar, é só me chamar.<br><br>Boa sorte com a escola."',
+                        actionState: { title: 'Encerrado', desc: 'Registrar motivo de descarte no formulário.' }
+                    },
+                    dono_encerrar_educado: {
+                        title: 'DONO DA ESCOLA',
+                        breadcrumb: 'Encerrar (Satisfeito)',
+                        script: '"Excelente, parabéns pelo trabalho.<br><br>Vou deixar a porta aberta, se em algum momento quiserem conversar sobre retenção ou nova expansão, é só avisar.<br><br>Boa sorte com a escola."',
+                        actionState: { title: 'Encerrado', desc: 'Escola cheia e sem planos de expansão. Registrar no formulário.' }
+                    },
+                    qualificacao_1: {
+                        title: 'QUALIFICAÇÃO',
+                        breadcrumb: 'Taxa de Matrícula',
+                        script: '"Como que foi esse ano a questão da taxa de matrícula, foi melhor ou pior que o ano passado?"<br><br><label style="font-size:16px;">Resposta: <select style="background:#222; color:#fff; border:1px solid #444; padding:8px; width:200px; border-radius:4px; margin-left:8px;" onchange="document.getElementById(\'f_taxa\').value = this.value"><option value="" disabled selected>Selecione...</option><option value="Melhor">Melhor</option><option value="Igual">Igual</option><option value="Pior">Pior</option></select></label>',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Foi pior / igual', target: 'qualificacao_motivo' },
+                            { label: 'Foi melhor', target: 'rap_capacidade' }
+                        ]
+                    },
+                    qualificacao_motivo: {
+                        title: 'QUALIFICAÇÃO',
+                        breadcrumb: 'Motivo',
+                        script: '"Entendi... E por que você acha que isso aconteceu? Seria por causa de preço, do mercado ou da concorrência?"<br><br><label style="font-size:16px;">Motivo: <select style="background:#222; color:#fff; border:1px solid #444; padding:8px; width:250px; border-radius:4px; margin-left:8px;" onchange="document.getElementById(\'f_motivo\').value = this.value"><option value="" disabled selected>Selecione...</option><option value="Preço">Preço</option><option value="Concorrência">Concorrência</option><option value="Estrutura">Estrutura / Espaço</option><option value="Marketing Fraco">Marketing / Captação</option><option value="Outro">Outro</option></select></label>',
+                        question: 'Próximo passo',
+                        options: [
+                            { label: 'Ir para Capacidade', target: 'rap_capacidade_pos_motivo' }
+                        ]
+                    },
+                    rap_capacidade: {
+                        title: 'QUALIFICAÇÃO',
+                        breadcrumb: 'Transição: Capacidade',
+                        script: '"Que excelente! O mercado não tá fácil pra todo mundo, então é sinal de um ótimo trabalho."<br><br>"E hoje, a gente está falando de quantos por cento da capacidade preenchida das salas hoje? Tem espaço pra crescer?"<br><br><label style="font-size:16px;">Vagas Abertas: <input type="number" style="background:#222; color:#fff; border:1px solid #444; padding:8px; width:100px; border-radius:4px; margin-left:8px;" oninput="document.getElementById(\'f_cap\').value = this.value"></label>',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Tem espaço (Ex: cabem mais turmas)', target: 'rap_foco' },
+                            { label: 'Estamos cheios / satisfeitos', target: 'dono_cheios' }
+                        ]
+                    },
+                    rap_capacidade_pos_motivo: {
+                        title: 'QUALIFICAÇÃO',
+                        breadcrumb: 'Transição: Capacidade',
+                        script: '"Pois é, isso tem acontecido muito na região. Mas me diz uma coisa..."<br><br>"Hoje, a gente está falando de quantos por cento da capacidade preenchida das salas? Tem espaço pra crescer?"<br><br><label style="font-size:16px;">Vagas Abertas: <input type="number" style="background:#222; color:#fff; border:1px solid #444; padding:8px; width:100px; border-radius:4px; margin-left:8px;" oninput="document.getElementById(\'f_cap\').value = this.value"></label>',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Tem espaço (Ex: cabem mais turmas)', target: 'rap_foco' },
+                            { label: 'Estamos cheios / satisfeitos', target: 'dono_cheios' }
+                        ]
+                    },
+                    qualificacao_capacidade: {
+                        title: 'QUALIFICAÇÃO',
+                        breadcrumb: 'Capacidade',
+                        script: '"Entendi. E hoje, a gente está falando de quantos por cento da capacidade preenchida das salas hoje? Tem espaço pra crescer?"<br><br><label style="font-size:16px;">Vagas Abertas: <input type="number" style="background:#222; color:#fff; border:1px solid #444; padding:8px; width:100px; border-radius:4px; margin-left:8px;" oninput="document.getElementById(\'f_cap\').value = this.value"></label>',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Tem espaço (Ex: cabem mais turmas)', target: 'rap_foco' },
+                            { label: 'Estamos cheios / satisfeitos', target: 'dono_cheios' }
+                        ]
+                    },
+                    rap_foco: {
+                        title: 'QUALIFICAÇÃO',
+                        breadcrumb: 'Foco de Turmas',
+                        script: '"Show. É melhor sobrar espaço do que perder aluno pra concorrência por falta de vaga, né?"<br><br>"E vocês estão com mais foco em preencher essas turmas de qual segmento? Ensino médio, fundamental, infantil?"<br><br><label style="font-size:16px;">Foco: <select style="background:#222; color:#fff; border:1px solid #444; padding:8px; width:200px; border-radius:4px; margin-left:8px;" onchange="document.getElementById(\'f_foco\').value = this.value"><option value="" disabled selected>Selecione...</option><option value="Educação Infantil">Educação Infantil</option><option value="Ensino Fundamental">Ensino Fundamental</option><option value="Ensino Médio">Ensino Médio</option><option value="Cursos / Pré-Vestibular">Cursos / Pré-Vestibular</option></select></label>',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Respondeu o segmento', target: 'rap_alunos' }
+                        ]
+                    },
+                    rap_alunos: {
+                        title: 'QUALIFICAÇÃO',
+                        breadcrumb: 'Alunos por Sala',
+                        script: '"Entendi. Esse segmento sempre tem suas particularidades na hora de convencer os pais."<br><br>"E estamos falando de quantas pessoas por sala mais ou menos hoje?"<br><br><label style="font-size:16px;">Alunos/Sala: <input type="number" style="background:#222; color:#fff; border:1px solid #444; padding:8px; width:80px; border-radius:4px; margin-left:8px;" oninput="document.getElementById(\'f_alunos\').value = this.value"></label>',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Respondeu a quantidade', target: 'rap_ticket' }
+                        ]
+                    },
+                    rap_ticket: {
+                        title: 'QUALIFICAÇÃO',
+                        breadcrumb: 'Ticket Médio',
+                        script: '"Bacana. Manter o número de alunos equilibrado é essencial para a qualidade."<br><br>"E o ticket médio de vocês, tá girando em torno de quanto pra esse segmento?"<br><br><label style="font-size:16px;">Ticket (R$): <input type="number" style="background:#222; color:#fff; border:1px solid #444; padding:8px; width:100px; border-radius:4px; margin-left:8px;" oninput="document.getElementById(\'f_ticket\').value = this.value"></label>',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Informou o Ticket', target: 'rap_canais' }
+                        ]
+                    },
+                    rap_canais: {
+                        title: 'QUALIFICAÇÃO',
+                        breadcrumb: 'Canais de Aquisição',
+                        script: '"Perfeito."<br><br>"E pra atrair alunos hoje, vocês investem em quais canais? Tem agência de marketing, marketing interno, tráfego pago, ou dependem mais da indicação boca a boca?"<br><br><label style="font-size:16px;">Canais: <select style="background:#222; color:#fff; border:1px solid #444; padding:8px; width:200px; border-radius:4px; margin-left:8px;" onchange="document.getElementById(\'f_canais\').value = this.value"><option value="" disabled selected>Selecione...</option><option value="Só Indicação">Só Indicação (Boca a boca)</option><option value="Tráfego Pago (Interno)">Tráfego Pago (Interno)</option><option value="Agência Terceirizada">Agência Terceirizada</option><option value="Equipe Comercial">Equipe Comercial</option><option value="Outros">Outros</option></select></label>',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Indicação / Boca a boca', target: 'rap_indicacao' },
+                            { label: 'Agência / Tráfego Pago / Interno', target: 'rap_agencia' }
+                        ]
+                    },
+                    rap_indicacao: {
+                        title: 'PITCH: MARCA QUE VENDE',
+                        breadcrumb: 'Transição: Indicação',
+                        script: '"Cara, vou ser bem honesto... Indicação é ótimo, prova que a escola é muito boa, mas é imprevisível. Você não tem controle sobre o crescimento."<br><br>"Vou te explicar basicamente como a gente trabalha e você vê se faz sentido, tá?"',
+                        question: 'Próximo passo',
+                        options: [
+                            { label: 'Ir para o Pitch', target: 'pitch_metodo' }
+                        ]
+                    },
+                    rap_agencia: {
+                        title: 'PITCH: MARCA QUE VENDE',
+                        breadcrumb: 'Transição: Agência',
+                        script: '"Entendi. Bastante escola terceiriza hoje em dia. O problema é que muitas vezes chegam leads desqualificados que só perguntam preço e não fecham, né?"<br><br>"Vou te explicar basicamente como a gente trabalha e você vê se faz sentido, tá?"',
+                        question: 'Próximo passo',
+                        options: [
+                            { label: 'Ir para o Pitch', target: 'pitch_metodo' }
+                        ]
+                    },
+                    pitch_metodo: {
+                        title: 'PITCH: MARCA QUE VENDE',
+                        breadcrumb: 'O Método',
+                        script: '"Nós usamos um método chamado <strong>Marca que Vende</strong>. E pra deixar claro, nós não somos uma agência de marketing."<br><br>"Nós entendemos o que faz as pessoas gostarem da escola de vocês. E vou até chutar aqui, me corrija se eu estiver errado: tenho certeza que <strong>os alunos que entram aí, eles não saem.</strong> O difícil mesmo é eles entrarem e descobrirem que a escola é boa. Fala a verdade, não é esse o problema?"',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Verdade / É isso mesmo', target: 'pitch_foco_vendas' }
+                        ]
+                    },
+                    pitch_foco_vendas: {
+                        title: 'PITCH: MARCA QUE VENDE',
+                        breadcrumb: 'Foco em Vendas',
+                        script: '"Pois é. E é por isso que vamos começar a comunicar essa qualidade de uma forma ativa. Vamos transformar isso em atração e conseguir vender."<br><br>"A gente foca em <strong>venda</strong>. Porque não adianta nada ter um marketing bonitinho rodando se não tiver uma estratégia focada em trazer dinheiro pro bolso e pagar as contas da escola, certo?"',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Certo / Concordou', target: 'pitch_aquisicao_case' }
+                        ]
+                    },
+                    pitch_aquisicao_case: {
+                        title: 'PITCH: MARCA QUE VENDE',
+                        breadcrumb: 'O Case',
+                        script: '"Exato! Nós trabalhamos forte na aquisição. Pegamos a base de alunos que não fecharam no passado e damos um treinamento comercial para o seu time de recepção conseguir vender de maneira muito mais ativa."<br><br>"Fizemos isso com o <strong>Ohmori Vestibulares</strong>, para você ver como a gente é mais investido no negócio. Nós conseguimos trazer para eles 25 alunos em um único dia, gerando quase 100 mil reais de receita."',
+                        question: 'Próximo passo',
+                        options: [
+                            { label: 'Ir para o Cálculo Final', target: 'pitch_calculo' }
+                        ]
+                    },
+                    pitch_calculo: {
+                        title: 'PITCH: MARCA QUE VENDE',
+                        breadcrumb: 'Cálculo de Receita',
+                        script: '"Fazendo um cálculo rápido aqui para você entender o impacto do nosso método..."<br><br>"Você me falou que vocês têm espaço pra mais <strong style=\'color:var(--laranja)\'><span id=\'calc_vagas\'>0</span> vagas</strong> e um ticket de <strong style=\'color:var(--laranja)\'>R$ <span id=\'calc_ticket\'>0</span></strong>.<br><br>Se ajudarmos a preencher essas vagas, estamos falando de adicionar <strong style=\'color:var(--verde)\'>R$ <span id=\'calc_receita\'>0</span> por ano</strong> de receita para a sua escola."<br><br>"Faria sentido você bater um papo de 1 hora com o Kaio Veiga, nosso fundador, para ele te mostrar exatamente como a gente aplicaria isso aí?"',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Sim, faria sentido', target: 'pedir_reuniao' },
+                            { label: 'Não, sem interesse', target: 'reu_sem_interesse' }
+                        ]
+                    },
+                    pedir_reuniao: {
+                        title: 'REUNIÃO',
+                        breadcrumb: 'Agendamento',
+                        script: '"Perfeito! Ele já trabalhou com mais de 100 marcas e a reunião é sem compromisso — é só pra você entender se faz sentido caminharmos juntos ou não.<br><br>Você tem disponibilidade na [dia] ou na [dia]?"',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Sim, pode ser', target: 'reu_sim' },
+                            { label: 'Deixa eu ver minha agenda', target: 'reu_agenda' },
+                            { label: 'Manda mais informação antes', target: 'reu_info' },
+                            { label: 'Preciso pensar', target: 'reu_pensar' },
+                            { label: 'Não tenho interesse', target: 'reu_sem_interesse' }
+                        ]
+                    },
+                    reu_sim: {
+                        title: 'REUNIÃO',
+                        breadcrumb: 'Agendada',
+                        script: '"Perfeito. [Dia] às [hora].<br><br>Me passa o seu WhatsApp que eu mando a confirmação agora — e o Kaio vai te mandar mensagem um dia antes pra confirmar."',
+                        actionState: { title: 'REUNIÃO AGENDADA ✓', desc: 'Preencha o formulário e comemore!' }
+                    },
+                    reu_agenda: {
+                        title: 'REUNIÃO',
+                        breadcrumb: 'Ver Agenda',
+                        script: '"Claro. Quando você tiver uma ideia, é só me mandar mensagem.<br><br>Qual é o seu WhatsApp?"',
+                        actionState: { title: 'Follow up em 24h', desc: 'Anotar contato e agendar retorno.' }
+                    },
+                    reu_info: {
+                        title: 'REUNIÃO',
+                        breadcrumb: 'Mais Informação',
+                        script: '"Claro, posso mandar.<br><br>Me passa o seu WhatsApp ou e-mail que eu mando agora.<br><br>E só pra eu personalizar — qual é o maior desafio de vocês que a gente conversou agora?"<br><br><span class="nota">[Ele repete a dor — confirma o diagnóstico]</span>',
+                        actionState: { title: 'Enviar Material', desc: 'Anotar contato, enviar material e agendar follow up em 2 dias.' }
+                    },
+                    reu_pensar: {
+                        title: 'REUNIÃO',
+                        breadcrumb: 'Precisa Pensar',
+                        script: '"Faz sentido. Quanto tempo você precisa — até [dia] faz sentido?"<br><br><span class="nota">[Combinar data de retorno]</span><br><br>"Ótimo. Eu te ligo [data] pra saber se faz sentido a gente avançar."',
+                        actionState: { title: 'Follow Up', desc: 'Registrar e agendar follow up.' }
+                    },
+                    reu_sem_interesse: {
+                        title: 'REUNIÃO',
+                        breadcrumb: 'Sem Interesse',
+                        script: '"Entendo, sem problema.<br><br>Se em algum momento mudar o cenário e fizer sentido conversar, é só me chamar.<br><br>Boa sorte com a escola."',
+                        actionState: { title: 'Encerrado', desc: 'Registrar motivo de descarte.' }
+                    }
+                },
+                followup: {
+                    start: {
+                        title: 'FOLLOW UP',
+                        subtitle: 'WhatsApp ou Retornos.',
+                        script: '<span class="nota">Sequência completa de follow up:<br>Dia 1 → Ligação tentativa 1<br>Dia 2 → WhatsApp (mensagem 1)<br>Dia 4 → Ligação tentativa 2<br>Dia 7 → WhatsApp (pergunta de qualificação)<br>Dia 10 → Ligação final + encerramento educado</span>',
+                        question: 'Qual passo do Follow Up?',
+                        options: [
+                            { label: 'WhatsApp — Primeira mensagem', target: 'fw_msg1' },
+                            { label: 'WhatsApp — Segunda mensagem', target: 'fw_msg2' },
+                            { label: 'WhatsApp — Encerramento (Dia 10)', target: 'fw_encerra' }
+                        ]
+                    },
+                    fw_msg1: {
+                        title: 'FOLLOW UP',
+                        breadcrumb: 'Mensagem 1',
+                        script: '"[Nome].<br><br>Aqui é o Arthur, da Legado Schools.<br>Estamos selecionando escolas na sua região para um programa avançado de geração de matrículas.<br><br>Consegue falar rapidinho agora?"',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Sim, pode ligar', action: 'go_tab', target: 'dono' },
+                            { label: 'O que é isso?', target: 'fw_oq' },
+                            { label: 'Agora não', target: 'fw_agora_nao' },
+                            { label: 'Não tenho interesse', action: 'go_tab_state', tab: 'dono', target: 'dono_sem_interesse' },
+                            { label: 'Não respondeu', target: 'fw_nao_resp' }
+                        ]
+                    },
+                    fw_oq: {
+                        title: 'FOLLOW UP',
+                        breadcrumb: 'O que é',
+                        script: '<span class="nota">Responder sobre o que é e tentar ligar. Se ligar, ir para a aba DONO.</span>',
+                        question: 'Próximo passo',
+                        options: [
+                            { label: 'Ir para Dono (Abertura Telefone)', action: 'go_tab', target: 'dono' }
+                        ]
+                    },
+                    fw_agora_nao: {
+                        title: 'FOLLOW UP',
+                        breadcrumb: 'Agora não',
+                        script: '<span class="nota">Combinar melhor horário para ligar.</span>',
+                        actionState: { title: 'Agendar Retorno', desc: 'Registre o horário combinado no formulário.' }
+                    },
+                    fw_nao_resp: {
+                        title: 'FOLLOW UP',
+                        breadcrumb: 'Não respondeu',
+                        script: '<span class="nota">Aguardar 2 dias e tentar de novo.</span>',
+                        actionState: { title: 'Agendar Retorno', desc: 'Retornar em 2 dias.' }
+                    },
+                    fw_msg2: {
+                        title: 'FOLLOW UP',
+                        breadcrumb: 'Mensagem 2',
+                        script: '"[Nome], tentei te contatar.<br><br>As salas de vocês estão cheias ou ainda tem espaço pra crescer em alunos?"<br><br><span class="nota">Pergunta direta de qualificação — quebra o padrão de mensagem de venda.</span>',
+                        question: 'O que ele respondeu?',
+                        options: [
+                            { label: 'Respondeu (continuar no WhatsApp ou Ligar)', action: 'go_tab', target: 'dono' },
+                            { label: 'Não respondeu', target: 'fw_nao_resp' }
+                        ]
+                    },
+                    fw_encerra: {
+                        title: 'FOLLOW UP',
+                        breadcrumb: 'Encerramento',
+                        script: '"[Nome], tentei algumas vezes e imagino que o momento não seja ideal.<br><br>Se quiser conversar sobre captação de alunos em algum momento, é só me chamar.<br><br>Boa sorte com a escola."',
+                        actionState: { title: 'Descartado', desc: 'Registrar como descartado no formulário.' }
+                    }
+                }
+            }
+        };
+
+        // State Management
+        let currentTab = 'recepcionista';
+        let tabStates = { recepcionista: 'start', dono: 'start', followup: 'start' };
+        let tabHistories = { recepcionista: [], dono: [], followup: [] };
+
+        // DOM Elements
+        const tabsContainer = document.getElementById('tabs-container');
+        const breadcrumbContainer = document.getElementById('breadcrumb-container');
+        const mainContent = document.getElementById('main-content');
+        
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
+        const toggleSidebarBtn = document.getElementById('toggle-sidebar');
+        const closeSidebarBtn = document.getElementById('close-sidebar');
+
+        // Initialization
+        function init() {
+            renderTabs();
+            renderState();
+            setupSidebar();
+        }
+
+        // Render Tabs
+        function renderTabs() {
+            tabsContainer.innerHTML = '';
+            scriptData.tabs.forEach(tab => {
+                const btn = document.createElement('button');
+                btn.className = `tab ${tab.id === currentTab ? 'active' : ''}`;
+                btn.innerText = tab.label;
+                btn.onclick = () => switchTab(tab.id);
+                tabsContainer.appendChild(btn);
+            });
+        }
+
+        // Render Breadcrumb
+        function renderBreadcrumb() {
+            breadcrumbContainer.innerHTML = '';
+            
+            // Current Tab name
+            const tabObj = scriptData.tabs.find(t => t.id === currentTab);
+            const tabSpan = document.createElement('span');
+            tabSpan.innerText = tabObj.label;
+            breadcrumbContainer.appendChild(tabSpan);
+
+            // Path
+            const history = tabHistories[currentTab];
+            const currentStateId = tabStates[currentTab];
+            
+            const fullPath = [...history, currentStateId];
+            
+            fullPath.forEach((stepId, index) => {
+                if (stepId === 'start') return;
+                
+                const stepData = scriptData.flows[currentTab][stepId];
+                if (stepData && stepData.breadcrumb) {
+                    const separator = document.createTextNode(' / ');
+                    breadcrumbContainer.appendChild(separator);
+                    
+                    const stepSpan = document.createElement('span');
+                    stepSpan.innerText = stepData.breadcrumb;
+                    // Make last one highlighted
+                    if (index === fullPath.length - 1) {
+                        stepSpan.style.color = 'var(--laranja)';
+                    } else {
+                        stepSpan.style.color = 'var(--branco-suave)';
+                    }
+                    breadcrumbContainer.appendChild(stepSpan);
+                }
+            });
+        }
+
+        // Render Main Content
+        function renderState() {
+            renderBreadcrumb();
+            mainContent.innerHTML = '';
+            
+            const currentStateId = tabStates[currentTab];
+            const stateData = scriptData.flows[currentTab][currentStateId];
+
+            if (!stateData) return;
+
+            // Header
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'section-header';
+            
+            if (stateData.title) {
+                const title = document.createElement('h1');
+                title.className = 'section-title';
+                title.innerText = stateData.title;
+                headerDiv.appendChild(title);
+            }
+            
+            if (stateData.subtitle) {
+                const subtitle = document.createElement('p');
+                subtitle.className = 'section-subtitle';
+                subtitle.innerText = stateData.subtitle;
+                headerDiv.appendChild(subtitle);
+            }
+            mainContent.appendChild(headerDiv);
+
+            // Script Box
+            if (stateData.script) {
+                const scriptBox = document.createElement('div');
+                scriptBox.className = 'script-box';
+                scriptBox.innerHTML = stateData.script;
+                mainContent.appendChild(scriptBox);
+            }
+
+            // Options or Action State
+            if (stateData.actionState) {
+                const actionDiv = document.createElement('div');
+                actionDiv.className = 'action-state';
+                actionDiv.innerHTML = `
+                    <h3>${stateData.actionState.title}</h3>
+                    <p>${stateData.actionState.desc}</p>
+                `;
+                mainContent.appendChild(actionDiv);
+            } else if (stateData.options) {
+                if (stateData.question) {
+                    const q = document.createElement('div');
+                    q.className = 'question';
+                    q.innerText = stateData.question;
+                    mainContent.appendChild(q);
+                }
+
+                const responsesDiv = document.createElement('div');
+                responsesDiv.className = 'responses';
+                
+                stateData.options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'response-btn';
+                    btn.innerText = opt.label;
+                    btn.onclick = () => handleOptionClick(opt);
+                    responsesDiv.appendChild(btn);
+                });
+                
+                mainContent.appendChild(responsesDiv);
+            }
+
+            // Controls (Back / Restart)
+            const controlsDiv = document.createElement('div');
+            controlsDiv.className = 'controls';
+            
+            if (tabHistories[currentTab].length > 0) {
+                const backBtn = document.createElement('button');
+                backBtn.className = 'btn-secondary';
+                backBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg> Voltar etapa';
+                backBtn.onclick = goBack;
+                controlsDiv.appendChild(backBtn);
+            }
+            
+            if (currentStateId !== 'start') {
+                const restartBtn = document.createElement('button');
+                restartBtn.className = 'btn-secondary';
+                restartBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg> Recomeçar';
+                restartBtn.onclick = () => {
+                    tabStates[currentTab] = 'start';
+                    tabHistories[currentTab] = [];
+                    renderState();
+                };
+                controlsDiv.appendChild(restartBtn);
+            }
+
+            if (controlsDiv.children.length > 0) {
+                mainContent.appendChild(controlsDiv);
+            }
+            
+            // --- CÁLCULO DINÂMICO ---
+            if (document.getElementById('calc_vagas')) {
+                const vagas = parseFloat(document.getElementById('f_cap').value) || 0;
+                const ticket = parseFloat(document.getElementById('f_ticket').value) || 0;
+                const receita = vagas * ticket * 12;
+                
+                document.getElementById('calc_vagas').innerText = vagas;
+                document.getElementById('calc_ticket').innerText = ticket.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                document.getElementById('calc_receita').innerText = receita.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                
+                document.getElementById('f_receita').value = receita.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            }
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Actions
+        function switchTab(tabId) {
+            currentTab = tabId;
+            renderTabs();
+            renderState();
+        }
+
+        function handleOptionClick(option) {
+            if (option.action === 'go_tab') {
+                // switch tab and reset it
+                tabStates[option.target] = 'start';
+                tabHistories[option.target] = [];
+                switchTab(option.target);
+            } else if (option.action === 'go_tab_state') {
+                // switch tab and go to specific state
+                tabHistories[option.tab] = ['start'];
+                tabStates[option.tab] = option.target;
+                switchTab(option.tab);
+            } else {
+                // normal flow
+                tabHistories[currentTab].push(tabStates[currentTab]);
+                tabStates[currentTab] = option.target;
+                renderState();
+            }
+        }
+
+        function goBack() {
+            if (tabHistories[currentTab].length > 0) {
+                tabStates[currentTab] = tabHistories[currentTab].pop();
+                renderState();
+            }
+        }
+
+        // Sidebar Logic
+        function setupSidebar() {
+            function toggleSidebar() {
+                sidebar.classList.toggle('active');
+                sidebarOverlay.classList.toggle('active');
+            }
+
+            toggleSidebarBtn.addEventListener('click', toggleSidebar);
+            closeSidebarBtn.addEventListener('click', toggleSidebar);
+            sidebarOverlay.addEventListener('click', toggleSidebar);
+
+            // Mostrar feedback de comissão quando agendar reunião
+            const radios = document.getElementsByName('status');
+            const feedbackDiv = document.getElementById('comissao-feedback');
+            radios.forEach(r => {
+                r.addEventListener('change', (e) => {
+                    if(e.target.value === 'reuniao' && feedbackDiv) {
+                        feedbackDiv.style.display = 'block';
+                    } else if(feedbackDiv) {
+                        feedbackDiv.style.display = 'none';
+                    }
+                });
+            });
+
+            // Copy Feature
+            document.getElementById('btn-copy').addEventListener('click', function() {
+                const nome = document.getElementById('f_nome').value;
+                const escola = document.getElementById('f_escola').value;
+                const cidade = document.getElementById('f_cidade').value;
+                const taxa = document.getElementById('f_taxa').value;
+                const motivo = document.getElementById('f_motivo').value;
+                const cap = document.getElementById('f_cap').value;
+                const foco = document.getElementById('f_foco').value;
+                const alunos = document.getElementById('f_alunos').value;
+                const ticket = document.getElementById('f_ticket').value;
+                const canais = document.getElementById('f_canais').value;
+                const receita = document.getElementById('f_receita').value;
+                const dor = document.getElementById('f_dor').value;
+                const obs = document.getElementById('f_obs').value;
+                
+                const statusRadio = document.querySelector('input[name="status"]:checked');
+                const status = statusRadio ? statusRadio.nextElementSibling ? statusRadio.nextElementSibling.textContent : statusRadio.parentElement.textContent.trim() : '';
+
+                const text = `*Resumo Ligação - ${escola || 'Escola'}*
+Nome: ${nome}
+Cidade/Região: ${cidade}
+--- QUALIFICAÇÃO ---
+Taxa de Matrícula: ${taxa}
+Motivo Queda: ${motivo}
+Vagas Disponíveis: ${cap}
+Foco Turmas: ${foco}
+Alunos por Sala: ${alunos}
+Ticket Médio: R$ ${ticket}
+Canais de Aquisição: ${canais}
+--------------------
+Receita Potencial: R$ ${receita}/ano
+Principal Dor: ${dor}
+Status: ${status}
+Observações: ${obs}`;
+
+                navigator.clipboard.writeText(text).then(() => {
+                    const btn = document.getElementById('btn-copy');
+                    const oldText = btn.innerText;
+                    btn.innerText = 'Atualizado! ✓';
+                    btn.style.backgroundColor = 'var(--verde)';
+                    btn.style.borderColor = 'var(--verde)';
+                    btn.style.color = 'white';
+                    
+                    if (typeof currentLeadIndex !== 'undefined' && currentLeadIndex >= 0 && crmLeads[currentLeadIndex]) {
+                        if (statusRadio) {
+                            crmLeads[currentLeadIndex].status = statusRadio.value;
+                        }
+                        const recText = document.getElementById('f_receita').value.replace('R$', '').replace(/\./g, '').replace(',', '.').trim();
+                        crmLeads[currentLeadIndex].receita = parseFloat(recText) || 0;
+                        saveLeadsToCloud();
+                    }
+                    
+                    setTimeout(() => {
+                        btn.innerText = oldText;
+                        btn.style.backgroundColor = '';
+                        btn.style.borderColor = '';
+                        btn.style.color = '';
+                    }, 2000);
+                });
+            });
+        }
+
+        // --- CRM LOGIC ---
+        let crmLeads = [];
+        let currentLeadIndex = -1;
+
+        const DB_URL = "https://jsonblob.com/api/jsonBlob/019e2c29-1323-7152-8e0d-fa0342df1175";
+
+        async function switchGlobalTab(tab) {
+            document.querySelectorAll('.global-tab').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.main-tab').forEach(div => div.classList.remove('active'));
+            
+            if (tab === 'script') {
+                document.querySelectorAll('.global-tab')[0].classList.add('active');
+                document.getElementById('tab-script').classList.add('active');
+            } else {
+                document.querySelectorAll('.global-tab')[1].classList.add('active');
+                document.getElementById('tab-crm').classList.add('active');
+                document.getElementById('crm-tbody').innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 24px;">Carregando Leads da Nuvem... ⏳</td></tr>';
+                await loadLeadsFromCloud();
+            }
+        }
+
+        async function loadLeadsFromCloud() {
+            try {
+                const res = await fetch(DB_URL);
+                if(res.ok) {
+                    const data = await res.json();
+                    if(data && data.length > 0) {
+                        crmLeads = data;
+                    }
+                } else {
+                    throw new Error("Erro na requisição");
+                }
+            } catch (e) {
+                console.error("Erro ao carregar da nuvem, carregando original:", e);
+                if (typeof INITIAL_LEADS !== 'undefined') {
+                    crmLeads = JSON.parse(JSON.stringify(INITIAL_LEADS));
+                }
+            }
+            renderCRMTable();
+        }
+
+        async function saveLeadsToCloud() {
+            try {
+                await fetch(DB_URL, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(crmLeads)
+                });
+                console.log("Salvo na nuvem!");
+            } catch(e) {
+                console.error("Falha ao salvar:", e);
+            }
+        }
+
+        function clearCRM() {
+            if(confirm("Tem certeza que deseja resetar os status de todas as escolas para Pendente na Nuvem?")) {
+                if (typeof INITIAL_LEADS !== 'undefined') {
+                    crmLeads = JSON.parse(JSON.stringify(INITIAL_LEADS));
+                    saveLeadsToCloud();
+                }
+                currentLeadIndex = -1;
+                renderCRMTable();
+            }
+        }
+
+        function renderCRMTable() {
+            const tbody = document.getElementById('crm-tbody');
+            
+            if (crmLeads.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 24px;">Importe uma planilha (.xlsx) para visualizar os leads.</td></tr>';
+                document.getElementById('metric-total').innerText = 0;
+                document.getElementById('metric-reunioes').innerText = 0;
+                document.getElementById('metric-receita-legado').innerText = "R$ 0,00";
+                document.getElementById('metric-comissao-sdr').innerText = "R$ 0,00";
+                return;
+            }
+            
+            let html = '';
+            let reunioes = 0;
+            
+            crmLeads.forEach((lead, index) => {
+                if(lead.status === 'reuniao') reunioes++;
+                
+                let badgeClass = 'status-badge';
+                let statusText = lead.status;
+                if(lead.status === 'reuniao') { badgeClass += ' status-reuniao'; statusText = 'Reunião Agendada'; }
+                if(lead.status === 'descartado') { badgeClass += ' status-descartado'; statusText = 'Descartado'; }
+                if(lead.status === 'follow_up') { badgeClass += ' status-followup'; statusText = 'Follow Up'; }
+                
+                html += `<tr>
+                    <td><strong>${lead.escola || 'Sem Nome'}</strong><br><small style="color:#888;">${lead.info || ''}</small></td>
+                    <td>${lead.cidade || '-'}</td>
+                    <td>${lead.anos || '-'}</td>
+                    <td><span class="${badgeClass}">${statusText}</span></td>
+                    <td><button class="btn-ligar" onclick="ligarParaLead(${index})">Ligar</button></td>
+                </tr>`;
+            });
+            
+            const receitaLegado = reunioes * 12000;
+            const comissaoSdr = reunioes * 1200;
+            
+            tbody.innerHTML = html;
+            document.getElementById('metric-total').innerText = crmLeads.length;
+            document.getElementById('metric-reunioes').innerText = reunioes;
+            document.getElementById('metric-receita-legado').innerText = receitaLegado.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+            document.getElementById('metric-comissao-sdr').innerText = comissaoSdr.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+        }
+
+        function ligarParaLead(index) {
+            currentLeadIndex = index;
+            const lead = crmLeads[index];
+            
+            // Preencher Sidebar
+            document.getElementById('f_escola').value = lead.escola || '';
+            document.getElementById('f_cidade').value = lead.cidade || '';
+            document.getElementById('f_nome').value = ''; 
+            
+            // Resetar status da sidebar
+            const radios = document.getElementsByName('status');
+            for(let r of radios) r.checked = false;
+            
+            // Ir para Aba Script
+            switchGlobalTab('script');
+            
+            // Restart script
+            currentTab = 'recepcionista';
+            tabStates = { recepcionista: 'start', dono: 'start', followup: 'start' };
+            tabHistories = { recepcionista: [], dono: [], followup: [] };
+            renderTabs();
+            renderState();
+            
+            // Preencher os inputs inline se existirem
+            setTimeout(() => {
+                if(document.getElementById('inline_escola')) {
+                    document.getElementById('inline_escola').value = lead.escola || '';
+                }
+            }, 100);
+        }
+
+        // Start
+        init();
+    </script>
+</body>
+</html>
